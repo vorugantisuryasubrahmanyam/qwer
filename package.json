@@ -1,0 +1,8 @@
+{
+  "name": "tizenbrew-google-cursor",
+  "version": "1.0.0",
+  "appName": "Google (Ad-Free + Cursor)",
+  "packageType": "mods",
+  "websiteURL": "https://google.com",
+  "main": "index.js"
+}
