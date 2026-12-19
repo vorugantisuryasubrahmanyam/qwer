@@ -1,8 +1,7 @@
 {
   "name": "tizenbrew-google-cursor",
-  "version": "1.0.0",
-  "appName": "My Favorite Site",
-  "packageType": "mods",
-  "websiteURL": "https://net11.cc",
-  "main": "index.js"
+  "version": "2.0.0",
+  "appName": "Web Browser + Cursor",
+  "packageType": "app",
+  "main": "index.html"
 }
