@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: sans-serif;
+    }
+    /* Website runs inside full-screen frame below your UI */
+    #site-frame {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      z-index: 1;
+      background: #fff;
+    }
+    /* Top control bar */
+    #tb-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 999998;
+      display: flex;
+      gap: 10px;
+      opacity: 0.85;
+    }
+    .tb-btn {
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background: rgba(20, 20, 20, 0.9);
+      border: 2px solid #fff;
+      border-radius: 20px;
+    }
+    /* Cursor rendered ABOVE the iframe */
+    #tb-cursor {
+      position: fixed;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ff2d55;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+      z-index: 999999;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Replace the src URL below with your target website -->
+  <iframe id="site-frame" src="https://net11.cc" sandbox="allow-scripts allow-same-origin allow-forms allow-popups-to-escape-sandbox"></iframe>
+
+  <div id="tb-bar">
+    <button id="btn-back" class="tb-btn">← Back</button>
+    <button id="btn-mode" class="tb-btn">Mode: Cursor (Press 0 to switch)</button>
+  </div>
+
+  <div id="tb-cursor"></div>
+
+  <script>
+    (function () {
+      const frame = document.getElementById('site-frame');
+      const cursor = document.getElementById('tb-cursor');
+      const btnBack = document.getElementById('btn-back');
+      const btnMode = document.getElementById('btn-mode');
+
+      let x = Math.floor(window.innerWidth / 2);
+      let y = Math.floor(window.innerHeight / 2);
+      const step = 30;
+      let cursorMode = true; // true = move red cursor, false = pass D-pad directly into website/login
+
+      function updateCursor() {
+        x = Math.max(4, Math.min(window.innerWidth - 4, x));
+        y = Math.max(4, Math.min(window.innerHeight - 4, y));
+        cursor.style.left = x + 'px';
+        cursor.style.top = y + 'px';
+      }
+      updateCursor();
+
+      function toggleMode() {
+        cursorMode = !cursorMode;
+        if (cursorMode) {
+          cursor.style.display = 'block';
+          frame.style.pointerEvents = 'none';
+          btnMode.textContent = 'Mode: Cursor (Press 0 for Login/D-Pad)';
+          window.focus();
+        } else {
+          cursor.style.display = 'none';
+          frame.style.pointerEvents = 'auto';
+          btnMode.textContent = 'Mode: Login/D-Pad (Press 0 for Cursor)';
+          frame.focus();
+        }
+      }
+
+      // Start with pointerEvents disabled on iframe so D-pad controls cursor cleanly
+      frame.style.pointerEvents = 'none';
+
+      btnBack.addEventListener('click', function () {
+        try { frame.contentWindow.history.back(); } catch (e) { window.history.back(); }
+      });
+
+      window.addEventListener('keydown', function (e) {
+        // Key '0' (48) or Red/Blue color buttons (403/406) toggle between Cursor and Login/D-Pad mode
+        if (e.keyCode === 48 || e.keyCode === 403 || e.keyCode === 406) {
+          e.preventDefault();
+          toggleMode();
+          return;
+        }
+
+        // Back button (10009 on Samsung Tizen, 27 Escape)
+        if (e.keyCode === 10009 || e.keyCode === 27) {
+          e.preventDefault();
+          try { frame.contentWindow.history.back(); } catch (err) { window.history.back(); }
+          return;
+        }
+
+        if (!cursorMode) return; // Let iframe handle D-pad & typing during Google Login
+
+        switch (e.keyCode) {
+          case 37: // Left
+            e.preventDefault();
+            x -= step;
+            updateCursor();
+            break;
+          case 39: // Right
+            e.preventDefault();
+            x += step;
+            updateCursor();
+            break;
+          case 38: // Up
+            e.preventDefault();
+            y -= step;
+            updateCursor();
+            break;
+          case 40: // Down
+            e.preventDefault();
+            y += step;
+            updateCursor();
+            break;
+          case 13: // OK / Enter
+            e.preventDefault();
+            // Check if clicking top control buttons first
+            if (y <= 60 && x <= 420) {
+              const topEl = document.elementFromPoint(x, y);
+              if (topEl && topEl.classList.contains('tb-btn')) {
+                topEl.click();
+                return;
+              }
+            }
+            // Temporarily pass click through to the iframe at (x, y)
+            frame.style.pointerEvents = 'auto';
+            try {
+              const innerDoc = frame.contentDocument || frame.contentWindow.document;
+              const target = innerDoc.elementFromPoint(x, y);
+              if (target) {
+                target.focus();
+                target.click();
+              }
+            } catch (err) {
+              // Cross-origin page (e.g., Google Login): switch to D-Pad/Login mode automatically
+              toggleMode();
+            }
+            if (cursorMode) frame.style.pointerEvents = 'none';
+            break;
+        }
+      }, true);
+    })();
+  </script>
+</body>
+</html>
